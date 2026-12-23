@@ -1,5 +1,5 @@
 --- orig/toonbase.js	2026-12-23 01:04:09.024496525 +0000
-+++ proj/tayller-ficha/web/toonbase.js	2026-12-23 01:02:59.581402408 +0000
++++ proj/tayller-ficha/web/toonbase.js	2026-12-23 01:29:30.021096882 +0000
 @@ -963,7 +963,7 @@
              p.ell(tx, ty, 7 * u, 7 * u, "#2b7a4b", 2.5 * u);
          }
@@ -18,15 +18,26 @@
              }
          }
      } else if (o.hat === "tophat") {
-@@ -1121,7 +1121,7 @@
+@@ -1120,8 +1120,8 @@
+     const torsoBot = mode === "sit" ? sole - 0.2 * HH : sole - Bd.legs * HH + bob;
      const chin = torsoBot - Bd.torso * HH, hc = chin - H.b, crown = hc - H.b, hipY = torsoBot - 0.12 * HH;
      const thick = thickAngle(light), ow = 5 * u;
-     const legCol = mix(o.pants, INK, 0.55), armCol = mix(o.jacket, INK, 0.5), footCol = o.boots;
+-    const legCol = mix(o.pants, INK, 0.55), armCol = mix(o.jacket, INK, 0.5), footCol = o.boots;
 -    const legW = 5.8 * u, footW = 7.5 * u;
-+    const LM = o.limb || 1; const legW = 5.8 * u * LM, footW = 7.5 * u * Math.sqrt(LM);
++    const legCol = mix(o.pants, INK, o.legMix ?? 0.55), armCol = mix(o.jacket, INK, o.armMix ?? 0.5), footCol = o.boots;
++    const LM = o.limb || 1; const legW = 5.8 * u * (o.legLimb || LM), footW = 7.5 * u * (o.foot || Math.sqrt(LM));
      p.rot = null;
      if (mode === "sit") {
          for (const side of [
+@@ -1252,7 +1252,7 @@
+     ] : null;
+     const dress = !!o.dress && mode !== "sit" && mode !== "fall";
+     const T = {
+-        a: Bd.tw / 2 * W / 1.06,
++        a: (o.tw ?? Bd.tw) / 2 * W / 1.06,
+         b: 0.5 * (torsoBot - (chin - 0.25 * HH)),
+         nTop: 2.2,
+         nBot: 2.6,
 @@ -1406,8 +1406,8 @@
          });
      }
@@ -47,14 +58,70 @@
                  const y = chin + 0.12 * HH + i * 0.2 * HH;
                  if (o.sash && Math.abs(y - (torsoBot - 0.32 * HH)) < 0.08 * HH) continue;
                  p.dot(tcx + 2 * u * facing, y, 2.2 * u + 0.8 * u, INK);
---- orig/main.js	2026-12-23 01:04:09.053109662 +0000
-+++ proj/tayller-ficha/web/main.js	2026-12-23 01:00:52.194577106 +0000
-@@ -3,7 +3,7 @@
- import * as P from './paint.js';
- import { SHOTS, TOTAL, shotAt, camAt, dofAt, LIGHTS, lightFor, actorsAt, worldAt, fxAt } from './story.js';
- 
--const W = 1080, H = 1920;
-+const WIDE = location.hash.includes("wide"); const W = WIDE ? 1920 : 1080, H = WIDE ? 1080 : 1920;
- const canvas = document.getElementById('c');
- const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true });
- renderer.setPixelRatio(1); renderer.setSize(W, H, false);
+@@ -1655,7 +1655,7 @@
+     const W = 2 * H.a, HH = 2 * H.b, u = W / 100, sole = 975, ankY = sole - 4 * u;
+     const thick = thickAngle(light), ow = 5 * u;
+     const legLen = (Bd.legs + 0.12) * HH - 4 * u, l1 = legLen / 2, l2 = legLen / 2;
+-    const nearCol = mix(o.pants, INK, 0.55), farCol = mix(o.pants, INK, 0.75), footCol = o.boots;
++    const nearCol = mix(o.pants, INK, o.legMix ?? 0.55), farCol = mix(o.pants, INK, (o.legMix ?? 0.55) + 0.2), footCol = o.boots;
+     const legs = [];
+     let hipY = ankY - legLen * 0.995, lean = 0, nearFwd = 0;
+     if (mode === "march") {
+@@ -1780,7 +1780,7 @@
+             hp0,
+             knee,
+             L.ank
+-        ], 5.8 * u, L.near ? nearCol : farCol);
++        ], 5.8 * u * (o.legLimb || o.limb || 1), L.near ? nearCol : farCol);
+         const c = Math.cos(L.pitch), s = Math.sin(L.pitch);
+         footStroke(p, [
+             L.ank[0] - 3 * u * c,
+@@ -1788,7 +1788,7 @@
+         ], [
+             L.ank[0] + 13 * u * c,
+             L.ank[1] + 13 * u * s + 0.5 * u
+-        ], 7.5 * u, L.near ? footCol : footCol === INK ? INK : shade(footCol, 0.82));
++        ], 7.5 * u * (o.foot || 1), L.near ? footCol : footCol === INK ? INK : shade(footCol, 0.82));
+     }
+     p.rot = lean ? [
+         rad(lean),
+@@ -1796,7 +1796,7 @@
+         hipY
+     ] : null;
+     const T = {
+-        a: (o.build === "stout" ? 0.36 : 0.31) * W,
++        a: (o.sideTw ?? (o.build === "stout" ? 0.36 : 0.31)) * W,
+         b: 0.5 * (torsoBot - (chin - 0.25 * HH)),
+         nTop: 2.2,
+         nBot: 2.5,
+@@ -1807,7 +1807,7 @@
+         seed: seed + 7
+     };
+     const tcx = 300 + 2 * u, tcy = torsoBot - T.b, tp = blobPts(tcx, tcy, T);
+-    const armCol = mix(o.jacket, INK, 0.5), farArm = mix(o.jacket, INK, 0.68);
++    const armCol = mix(o.jacket, INK, o.armMix ?? 0.5), farArm = mix(o.jacket, INK, (o.armMix ?? 0.5) + 0.18);
+     const S = [
+         tcx + 0.05 * T.a,
+         chin + 0.14 * HH
+@@ -1909,8 +1909,8 @@
+         far = mode === "march" ? swingArm(rad(30) * nearFwd) : null;
+     }
+     if (far) {
+-        p.stroke(curve(far[0], far[1], far[2]), 5.2 * u, farArm);
+-        p.dot(far[2][0], far[2][1], 5.5 * u);
++        p.stroke(curve(far[0], far[1], far[2]), 5.2 * u * (o.limb || 1), farArm);
++        p.dot(far[2][0], far[2][1], 5.5 * u * Math.sqrt(o.limb || 1));
+     }
+     p.gradFill(tp, o.jacket, mul(o.jacket, SH_CLOTH), light);
+     p.clip(tp, ()=>{
+@@ -1951,8 +1951,8 @@
+             B1
+         ], "#8d949c", 2.4 * u, 1.2 * u, "round");
+     }
+-    p.stroke(curve(near[0], near[1], near[2]), 5.2 * u, armCol);
+-    p.dot(near[2][0], near[2][1], 5.5 * u);
++    p.stroke(curve(near[0], near[1], near[2]), 5.2 * u * (o.limb || 1), armCol);
++    p.dot(near[2][0], near[2][1], 5.5 * u * Math.sqrt(o.limb || 1));
+     const hx = 300 + 4 * u;
+     hatBehind(p, o, H, hx, hc, light, thick, ow, true);
+     const hp = blobPts(hx, hc, H);
