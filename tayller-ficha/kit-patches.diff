@@ -1,0 +1,60 @@
+--- orig/toonbase.js	2026-12-23 01:04:09.024496525 +0000
++++ proj/tayller-ficha/web/toonbase.js	2026-12-23 01:02:59.581402408 +0000
+@@ -963,7 +963,7 @@
+             p.ell(tx, ty, 7 * u, 7 * u, "#2b7a4b", 2.5 * u);
+         }
+     } else if (o.hat === "cap" || o.hat === "hair") {
+-        const cut = crown + (o.hat === "cap" ? 0.3 : 0.42) * HH;
++        const cut = crown + (o.hat === "cap" ? (o.capCut ?? 0.3) : 0.42) * HH;
+         const keep = (x, y)=>y < cut || side && o.hat === "hair" && x < cx - 6 * u && y < hc + 0.42 * H.b;
+         const n = hp.length, startIdx = Math.max(0, hp.findIndex(([x, y], i)=>keep(x, y) && !keep(hp[(i + n - 1) % n][0], hp[(i + n - 1) % n][1])));
+         const arc = [
+@@ -1020,7 +1020,7 @@
+                         cut + 1.5 * u
+                     ]
+                 ])[0];
+-                p.ell(px, py, 32 * u, 0.06 * HH, shade(col, 0.8), ow, 0, 180, deg);
++                if (o.brimLite) { p.ell(px, py, 36 * u, 0.085 * HH, shade(col, 0.86), ow * 0.6, 0, 180, deg); p.stroke(R([[cx + s * 4 * u - 22 * u, cut + 0.035 * HH], [cx + s * 4 * u + 22 * u, cut + 0.035 * HH]]), 1.2 * u, "#ffffff55"); } else p.ell(px, py, 32 * u, 0.06 * HH, shade(col, 0.8), ow, 0, 180, deg);
+             }
+         }
+     } else if (o.hat === "tophat") {
+@@ -1121,7 +1121,7 @@
+     const chin = torsoBot - Bd.torso * HH, hc = chin - H.b, crown = hc - H.b, hipY = torsoBot - 0.12 * HH;
+     const thick = thickAngle(light), ow = 5 * u;
+     const legCol = mix(o.pants, INK, 0.55), armCol = mix(o.jacket, INK, 0.5), footCol = o.boots;
+-    const legW = 5.8 * u, footW = 7.5 * u;
++    const LM = o.limb || 1; const legW = 5.8 * u * LM, footW = 7.5 * u * Math.sqrt(LM);
+     p.rot = null;
+     if (mode === "sit") {
+         for (const side of [
+@@ -1406,8 +1406,8 @@
+         });
+     }
+     const drawArm = (a)=>{
+-        p.stroke(curve(a.pts[0], a.pts[1], a.pts[2]), 5.2 * u, armCol);
+-        p.dot(a.pts[2][0], a.pts[2][1], 5.5 * u);
++        p.stroke(curve(a.pts[0], a.pts[1], a.pts[2]), 5.2 * u * (o.limb || 1), armCol);
++        p.dot(a.pts[2][0], a.pts[2][1], 5.5 * u * Math.sqrt(o.limb || 1));
+     };
+     if (rifle) {
+         p.band([
+@@ -1509,7 +1509,7 @@
+                     torsoBot - 0.32 * HH
+                 ]
+             ], o.sash, 0.13 * HH, 1.8 * u);
+-            for(let i = 0; i < 4; i++){
++            for(let i = 0; i < (o.nobuttons ? 0 : 4); i++){
+                 const y = chin + 0.12 * HH + i * 0.2 * HH;
+                 if (o.sash && Math.abs(y - (torsoBot - 0.32 * HH)) < 0.08 * HH) continue;
+                 p.dot(tcx + 2 * u * facing, y, 2.2 * u + 0.8 * u, INK);
+--- orig/main.js	2026-12-23 01:04:09.053109662 +0000
++++ proj/tayller-ficha/web/main.js	2026-12-23 01:00:52.194577106 +0000
+@@ -3,7 +3,7 @@
+ import * as P from './paint.js';
+ import { SHOTS, TOTAL, shotAt, camAt, dofAt, LIGHTS, lightFor, actorsAt, worldAt, fxAt } from './story.js';
+ 
+-const W = 1080, H = 1920;
++const WIDE = location.hash.includes("wide"); const W = WIDE ? 1920 : 1080, H = WIDE ? 1080 : 1920;
+ const canvas = document.getElementById('c');
+ const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true });
+ renderer.setPixelRatio(1); renderer.setSize(W, H, false);
