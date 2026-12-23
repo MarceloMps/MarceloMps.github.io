@@ -146,3 +146,89 @@ export const bicho = (p, opts = {}) => {
     for (let k = -3; k <= 3; k++) p.poly([[300 + k * w / 3.6 - 9, my - 6], [300 + k * w / 3.6 + 9, my - 6], [300 + k * w / 3.6, my + 14]], "#ffffff", 1.2 * u);
   }
 };
+
+const tayO = (key) => {
+  const base = TAY_OUTFITS[key] || TAY_OUTFITS.robusto;
+  return [base, { limb: 1.75, ...base, hat: "cap", cap: CAP_RED, build: "kid", skin: TAY_SKIN, belt: null, nobuttons: true, capCut: 0.25, brimLite: true, sideTw: base.tw ? 0.4 : 0.31 }];
+};
+
+/** Tayller side view (faces +x; flip the card for -x). opts: expr, blink, mode ("stand" | "march"), phase, stride, stomp */
+export const tayllerSide = (p, key, opts = {}) => {
+  const [base, o] = tayO(key);
+  o.onLegs = (p, g) => {
+    if (!base.cargo) return;
+    const L = g.legs.find((l) => l.near); if (!L) return;
+    const hip = [300, g.hipY], a = L.ank, mx = hip[0] + (a[0] - hip[0]) * 0.42, my = hip[1] + (a[1] - hip[1]) * 0.42, u = g.u;
+    const ang = Math.atan2(a[0] - hip[0], a[1] - hip[1]);
+    const pw = 7 * u, ph = 0.2 * g.HH, c = Math.cos(-ang), s = Math.sin(-ang);
+    const R = (x, y) => [mx + x * c - y * s, my + x * s + y * c];
+    p.poly([R(-pw, -ph / 2), R(pw, -ph / 2), R(pw * 0.9, ph / 2), R(-pw * 0.9, ph / 2)], mix(base.pants, INK, 0.12), 1.6 * u);
+    p.poly([R(-pw - u, -ph / 2 - 2 * u), R(pw + u, -ph / 2 - 2 * u), R(pw + u, -ph / 2 + 4.5 * u), R(-pw - u, -ph / 2 + 4.5 * u)], mix(base.pants, INK, 0.25), 1.6 * u);
+    // sneaker stripe + chunky sole on the near foot
+    const pc = Math.cos(L.pitch), ps = Math.sin(L.pitch);
+    p.stroke([[a[0] - 2 * u * pc, a[1] + 4.5 * u], [a[0] + 14 * u * pc, a[1] + 4.5 * u + 14 * u * ps]], 3.2 * u, "#d9d4c8");
+    p.stroke([[a[0] + 2 * u * pc, a[1] - 0.5 * u + 2 * u * ps], [a[0] + 9 * u * pc, a[1] - 0.5 * u + 9 * u * ps]], 3 * u, base.sneaker);
+  };
+  o.onTorso = (p, g) => {
+    if (base.logo !== "puffer") return;
+    const { tp, tcx, T, chin, torsoBot, HH, u, light, thick, ow } = g, dark = mix(base.jacket, INK, 0.35);
+    p.clip(tp, () => {
+      for (let k = 1; k <= 4; k++) { const y = chin + (0.12 + k * 0.2) * HH; p.stroke([[tcx - 1.2 * T.a, y - 0.03 * HH], [tcx, y + 0.04 * HH], [tcx + 1.2 * T.a, y - 0.03 * HH]], 1.7 * u, dark); }
+      // tee peeking at the open front + lining edge
+      p.band([[tcx + 0.98 * T.a, chin], [tcx + 1.02 * T.a, torsoBot]], TEE, 9 * u, 0);
+      p.band([[tcx + 0.84 * T.a, chin + 0.04 * HH], [tcx + 0.88 * T.a, torsoBot]], base.lining, 3.6 * u, 1.2 * u);
+      p.band([[tcx - 1.4 * T.a, torsoBot - 0.03 * HH], [tcx + 1.4 * T.a, torsoBot - 0.03 * HH]], mix(base.jacket, INK, 0.28), 0.11 * HH, 1.4 * u);
+    });
+    p.inkRing(tp, ow, thick);
+    const hood = blobPts(tcx - 0.45 * T.a, chin + 0.02 * HH, { a: 0.72 * T.a, b: 0.17 * HH, nTop: 2.2, nBot: 2.2, egg: 0, asym: 0, rot: 0.25, noise: 0.01, seed: 45 });
+    p.gradFill(hood, base.jacket, mul(base.jacket, SH_CLOTH), light); p.inkRing(hood, ow * 0.8, thick);
+  };
+  o.onHead = (p, g) => {
+    const sp = rotPts(starPts(g.hx + 0.12 * g.H.a, g.crown + 0.15 * g.HH, 0.065 * g.HH), g.H.rot, g.hx, g.hc);
+    p.poly(sp, "#ffffff", 1.5 * g.u);
+  };
+  bodySide(p, o, { mode: "stand", seed: 5, ...opts });
+  p.rot = null;
+};
+
+/** Tayller seen from behind (for over-the-shoulder shots). opts: mode ("stand" | "stroll"), phase */
+export const tayllerBack = (p, key, opts = {}) => {
+  const [base, o] = tayO(key);
+  const seed = opts.seed ?? 5, light = opts.light ?? DEF_LIGHT, mode = opts.mode ?? "stand", phase = opts.phase ?? 0;
+  bodyFront(p, o, { mode, phase, seed, facing: 0, tilt: 0, headTilt: 0, expr: "neutral", light });
+  const two = Math.PI * 2, H = headBlob(seed, 112, 0), W = 2 * H.a, HH = 2 * H.b, u = W / 100, sole = 975, tall = 2.85 * HH;
+  const bob = mode === "march" ? 0.025 * tall * Math.cos(2 * two * phase) : mode === "stroll" ? 0.015 * tall * Math.cos(2 * two * phase) : 0;
+  const torsoBot = sole - 1.0 * HH + bob, chin = torsoBot - 0.85 * HH, hc = chin - H.b, crown = hc - H.b, hipY = torsoBot - 0.12 * HH;
+  const sway = mode === "stroll" ? 1.0 * Math.sin(two * phase) : 0;
+  const Ta = (((o.tw ?? 0.72) / 2) * W) / 1.06, ow = 5 * u, thick = thickAngle(light);
+  const T = { a: Ta, b: 0.5 * (torsoBot - (chin - 0.25 * HH)), nTop: 2.2, nBot: 2.6, egg: 0.12, asym: 0, rot: 0, noise: 0.006, seed: seed + 7 };
+  const tp = blobPts(300, torsoBot - T.b, T);
+  p.rot = sway ? [sway * Math.PI / 180, 300, hipY] : null;
+  if (base.logo === "puffer") { // back quilting + centre seam
+    const dark = mix(base.jacket, INK, 0.35);
+    p.clip(tp, () => {
+      for (let k = 1; k <= 4; k++) { const y = chin + (0.12 + k * 0.2) * HH; p.stroke([[300 - 1.2 * Ta, y - 0.05 * HH], [300, y + 0.05 * HH], [300 + 1.2 * Ta, y - 0.05 * HH]], 1.7 * u, dark); }
+      p.stroke([[300, chin + 0.2 * HH], [300, torsoBot]], 1.3 * u, dark);
+      p.band([[300 - 1.4 * Ta, torsoBot - 0.03 * HH], [300 + 1.4 * Ta, torsoBot - 0.03 * HH]], mix(base.jacket, INK, 0.28), 0.11 * HH, 1.4 * u);
+    });
+  }
+  // back of the head: skin + red cap with the strap opening, small ears
+  const hp = blobPts(300, hc, H), cut = crown + 0.44 * HH;
+  for (const s of [-1, 1]) p.ell(300 + s * H.a * 0.98, hc + 0.12 * HH, 0.09 * HH, 0.13 * HH, TAY_SKIN, ow * 0.7);
+  p.shadedFill(hp, TAY_SKIN, mul(TAY_SKIN, SH_SKIN), light, H.a);
+  p.clip(hp, () => {
+    p.poly([[0, 0], [600, 0], [600, cut], [0, cut]], CAP_RED, 0);
+    p.band([[0, cut], [600, cut]], mix(CAP_RED, INK, 0.3), 2.2 * u, 0);
+    p.poly([[300 - 0.13 * HH, cut - 0.075 * HH], [300 + 0.13 * HH, cut - 0.075 * HH], [300 + 0.13 * HH, cut - 0.02 * HH], [300 - 0.13 * HH, cut - 0.02 * HH]], mix(CAP_RED, INK, 0.5), 1.2 * u);
+    p.poly([[300 - 0.03 * HH, cut - 0.085 * HH], [300 + 0.03 * HH, cut - 0.085 * HH], [300 + 0.03 * HH, cut - 0.01 * HH], [300 - 0.03 * HH, cut - 0.01 * HH]], '#d8dde4', 1.2 * u);
+    for (let k = -1; k <= 1; k++) p.stroke([[300 + k * 0.35 * H.a, crown], [300 + k * 0.42 * H.a, cut]], 1.2 * u, mix(CAP_RED, INK, 0.35));
+    p.dot(300, crown + 0.03 * HH, 2.4 * u, mix(CAP_RED, INK, 0.3));
+  });
+  p.inkRing(hp, ow, thick);
+  if (base.logo === "puffer") { // hood lying on the upper back, over the neck
+    const hood = blobPts(300, chin + 0.05 * HH, { a: 0.82 * Ta, b: 0.2 * HH, nTop: 2.4, nBot: 1.8, egg: 0.1, asym: 0, rot: 0, noise: 0.01, seed: 46 });
+    p.gradFill(hood, base.jacket, mul(base.jacket, SH_CLOTH), light); p.inkRing(hood, ow * 0.8, thick);
+    p.stroke([[300 - 0.5 * Ta, chin + 0.03 * HH], [300, chin + 0.12 * HH], [300 + 0.5 * Ta, chin + 0.03 * HH]], 1.6 * u, mix(base.jacket, INK, 0.4));
+  }
+  p.rot = null;
+};

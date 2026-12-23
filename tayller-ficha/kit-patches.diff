@@ -1,5 +1,5 @@
 --- orig/toonbase.js	2026-12-23 01:04:09.024496525 +0000
-+++ proj/tayller-ficha/web/toonbase.js	2026-12-23 01:29:30.021096882 +0000
++++ proj/tayller-ficha/web/toonbase.js	2026-12-23 02:05:27.256088701 +0000
 @@ -963,7 +963,7 @@
              p.ell(tx, ty, 7 * u, 7 * u, "#2b7a4b", 2.5 * u);
          }
@@ -76,16 +76,17 @@
          const c = Math.cos(L.pitch), s = Math.sin(L.pitch);
          footStroke(p, [
              L.ank[0] - 3 * u * c,
-@@ -1788,7 +1788,7 @@
+@@ -1788,15 +1788,16 @@
          ], [
              L.ank[0] + 13 * u * c,
              L.ank[1] + 13 * u * s + 0.5 * u
 -        ], 7.5 * u, L.near ? footCol : footCol === INK ? INK : shade(footCol, 0.82));
 +        ], 7.5 * u * (o.foot || 1), L.near ? footCol : footCol === INK ? INK : shade(footCol, 0.82));
      }
++    if (o.onLegs) o.onLegs(p, { legs, hipY, HH, u, ankY, W });
      p.rot = lean ? [
          rad(lean),
-@@ -1796,7 +1796,7 @@
+         300,
          hipY
      ] : null;
      const T = {
@@ -94,7 +95,7 @@
          b: 0.5 * (torsoBot - (chin - 0.25 * HH)),
          nTop: 2.2,
          nBot: 2.5,
-@@ -1807,7 +1807,7 @@
+@@ -1807,7 +1808,7 @@
          seed: seed + 7
      };
      const tcx = 300 + 2 * u, tcy = torsoBot - T.b, tp = blobPts(tcx, tcy, T);
@@ -103,7 +104,7 @@
      const S = [
          tcx + 0.05 * T.a,
          chin + 0.14 * HH
-@@ -1909,8 +1909,8 @@
+@@ -1909,8 +1910,8 @@
          far = mode === "march" ? swingArm(rad(30) * nearFwd) : null;
      }
      if (far) {
@@ -114,7 +115,15 @@
      }
      p.gradFill(tp, o.jacket, mul(o.jacket, SH_CLOTH), light);
      p.clip(tp, ()=>{
-@@ -1951,8 +1951,8 @@
+@@ -1941,6 +1942,7 @@
+         }
+     });
+     p.inkRing(tp, ow, thick);
++    if (o.onTorso) o.onTorso(p, { tp, tcx, T, chin, torsoBot, HH, u, W, light, thick, ow, mode, nearFwd });
+     if (rifle) {
+         p.band([
+             B0,
+@@ -1951,14 +1953,14 @@
              B1
          ], "#8d949c", 2.4 * u, 1.2 * u, "round");
      }
@@ -125,3 +134,10 @@
      const hx = 300 + 4 * u;
      hatBehind(p, o, H, hx, hc, light, thick, ow, true);
      const hp = blobPts(hx, hc, H);
+     p.shadedFill(hp, skin, mul(skin, SH_SKIN), light, H.a);
+     p.inkRing(hp, ow, thick);
+-    hatOn(p, o, hp, H, hx, hc, light, seed, 1, true);
++    hatOn(p, o, hp, H, hx, hc, light, seed, 1, true); if (o.onHead) o.onHead(p, { hp, H, hx, hc, crown, HH, u, W, light, thick, ow });
+     const brim = !!o.hat && o.hat !== "hair" && o.hat !== "bonnet" && o.hat !== "cap";
+     faceSide(p, hx, hc, W, expr, lid, brim, skin, o.moustache, o.build === "stout");
+     p.rot = null;
